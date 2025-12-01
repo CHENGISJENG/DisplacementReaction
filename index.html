@@ -17,7 +17,6 @@
             flex-direction: column;
             align-items: center;
             padding: 20px;
-            /* 防止 iPad 雙擊縮放及選取文字 */
             touch-action: manipulation;
             -webkit-user-select: none;
             user-select: none;
@@ -164,6 +163,14 @@
 
         .anim-love-move { left: 40% !important; top: 50% !important; }
 
+        /* PbSO4 覆蓋層特效 */
+        .anim-coated {
+            border: 4px solid #fff !important; /* 白色固體層 */
+            background-color: #bdc3c7 !important;
+            top: 82% !important; /* 沉底 */
+            transform: translateX(-50%) !important;
+        }
+
         @keyframes darting {
             0% { transform: translateX(-50%) translate(0, 0); }
             25% { transform: translateX(-50%) translate(40px, -10px); }
@@ -210,7 +217,7 @@
 <body>
 
     <h1>⚗️ DSE 化學：金屬置換反應</h1>
-    <div class="subtitle">iPad 優化版 | 含溶解現象觀察</div>
+    <div class="subtitle">含 PbSO₄ 覆蓋層概念</div>
 
     <div class="controls">
         <div>
@@ -344,6 +351,7 @@
                     el.style.opacity = '';
                     el.style.borderRadius = '';
                     el.style.backgroundColor = ''; 
+                    el.style.border = ''; // reset border
                 });
 
                 elements.solidMetal.querySelector('.face').textContent = "😐";
@@ -379,10 +387,10 @@
                 elements.bubbleContainer.innerHTML = '';
                 elements.resultText.textContent = "反應進行中...";
 
-                // Solubility Check
                 const cation = data.cation.symbol;
                 const anion = data.anion.formula;
                 
+                // 1. Solution Solubility Check (Start)
                 if (anion.includes('SO')) {
                     if (cation === 'Pb') {
                         elements.resultText.innerHTML = "⚠️ <b>錯誤</b>：硫酸鉛(II) (PbSO₄) 不溶於水，無法配製成溶液。";
@@ -394,7 +402,7 @@
                     }
                 }
 
-                // 步驟 1: 掉落
+                // 2. Initial Drop
                 setTimeout(() => {
                     if (data.metal.symbol === 'K' || data.metal.symbol === 'Na') {
                         elements.solidMetal.classList.add('anim-dropped-surface');
@@ -403,13 +411,22 @@
                     }
                 }, 50);
 
-                // 步驟 2: 判定反應
+                // 3. Reaction Logic
                 setTimeout(() => {
+                    // Group 1
                     if (data.metal.symbol === 'K' || data.metal.symbol === 'Na') {
                         animateGroup1(data);
-                    } else if (data.metal.symbol === 'Ca') {
+                    } 
+                    // Calcium
+                    else if (data.metal.symbol === 'Ca') {
                         animateCalcium(data);
-                    } else {
+                    }
+                    // Lead + Sulfate (Passivation Logic) - New!
+                    else if (data.metal.symbol === 'Pb' && anion.includes('SO') && data.metal.reactivity > data.cation.reactivity) {
+                        animatePbPassivation(data);
+                    }
+                    // General Displacement
+                    else {
                         if (data.metal.symbol === data.cation.symbol) {
                             animateNoReaction(data, "相同金屬，沒有反應。");
                         } else if (data.metal.reactivity > data.cation.reactivity) {
@@ -419,6 +436,20 @@
                         }
                     }
                 }, 1000);
+            }
+
+            // Pb Passivation Animation
+            function animatePbPassivation(data) {
+                elements.solidMetal.classList.remove('anim-dropped-in');
+                // 加上特製的被覆蓋效果
+                elements.solidMetal.classList.add('anim-coated');
+                elements.solidMetal.querySelector('.face').textContent = "😶"; // 被封住了
+                elements.ionCation.querySelector('.face').textContent = "❓"; // 離子困惑
+
+                elements.resultText.innerHTML = `<b>反應迅速停止 (Reaction stops)：</b><br>
+                1. 鉛表面形成一層不溶於水的<b>硫酸鉛(II) (PbSO₄)</b>。<br>
+                2. 此固體層阻止了鉛與溶液的進一步接觸。<br>
+                3. 因此，幾乎觀察不到明顯的置換反應。`;
             }
 
             function animateGroup1(data) {
@@ -497,7 +528,6 @@
                 }
             }
 
-            // 更新觀察結果函數：加入金屬溶解
             function generateObsText(data, success) {
                 if(!success) return `<b>觀察結果：</b><br>沒有可見變化。<br><span style="color:gray;">(${data.metal.symbol} 沉於杯底)</span>`;
                 
@@ -510,7 +540,6 @@
                 if(data.metal.symbol === 'Cu') c2 = "藍色";
                 if(data.metal.symbol === 'Fe') c2 = "淺綠色";
 
-                // 新增第一點：金屬溶解
                 return `<b>觀察結果 (Observations)：</b><br>1. <b>${data.metal.symbol} 固體溶解 (Metal dissolves)。</b><br>2. ${deposit} 析出 (Deposit formed)。<br>3. 溶液由 ${c1} 變為 ${c2}。`;
             }
 
@@ -524,5 +553,4 @@
         });
     </script>
 </body>
-
 </html>
