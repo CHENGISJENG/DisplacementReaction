@@ -7,9 +7,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="format-detection" content="telephone=no">
     
-    <title>DSE 化學：金屬置換反應模擬</title>
+    <title>DSE 化學：金屬置換反應 (雙視角版)</title>
     <style>
-        /* 基礎設定 */
+        /* --- 基礎設定 --- */
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background-color: #f0f4f8;
@@ -21,11 +21,13 @@
             -webkit-user-select: none;
             user-select: none;
             -webkit-text-size-adjust: 100%;
+            margin: 0;
         }
 
-        h1 { color: #2c3e50; margin-bottom: 5px; font-size: 1.5rem; text-align: center; }
+        h1 { color: #2c3e50; margin: 10px 0 5px 0; font-size: 1.5rem; text-align: center; }
         .subtitle { color: #7f8c8d; font-size: 0.9em; margin-bottom: 15px; text-align: center; }
 
+        /* --- 控制面板 --- */
         .controls {
             background: white;
             padding: 15px;
@@ -37,7 +39,8 @@
             flex-wrap: wrap;
             justify-content: center;
             align-items: center;
-            max-width: 900px;
+            max-width: 95%;
+            z-index: 100;
         }
 
         select, button {
@@ -55,35 +58,63 @@
             cursor: pointer;
             font-weight: bold;
             padding: 10px 20px;
+            min-width: 80px;
         }
         button:active { transform: scale(0.96); background-color: #2980b9; }
         button#resetBtn { background-color: #95a5a6; }
 
-        /* 實驗場景 */
-        .stage {
-            position: relative;
-            width: 350px; 
-            height: 400px;
+        /* --- 主舞台容器 (左右佈局) --- */
+        .main-stage-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        .stage-box {
             background-color: #fff;
             border-radius: 20px;
             box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 320px;
+        }
+
+        .stage-title {
+            font-weight: bold;
+            color: #555;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 5px;
+            width: 100%;
+            text-align: center;
+        }
+
+        /* --- 通用燒杯樣式 --- */
+        .scene {
+            position: relative;
+            width: 250px;
+            height: 300px;
             display: flex;
             justify-content: center;
             align-items: flex-end;
             overflow: hidden;
-            padding-bottom: 20px;
         }
 
         .beaker {
-            width: 220px;
-            height: 280px;
-            border-left: 5px solid rgba(100, 100, 100, 0.3);
-            border-right: 5px solid rgba(100, 100, 100, 0.3);
-            border-bottom: 5px solid rgba(100, 100, 100, 0.3);
-            border-radius: 0 0 20px 20px;
+            width: 200px;
+            height: 250px;
+            border-left: 4px solid rgba(100, 100, 100, 0.3);
+            border-right: 4px solid rgba(100, 100, 100, 0.3);
+            border-bottom: 4px solid rgba(100, 100, 100, 0.3);
+            border-radius: 0 0 15px 15px;
             position: relative;
             background: linear-gradient(to right, rgba(255,255,255,0.1), rgba(255,255,255,0.4));
-            z-index: 5;
         }
 
         .liquid {
@@ -93,15 +124,15 @@
             width: 100%;
             height: 70%;
             background-color: #e0f7fa; 
-            border-radius: 0 0 15px 15px;
-            transition: background-color 0.8s ease;
+            border-radius: 0 0 12px 12px;
+            transition: background-color 2s ease, opacity 1s;
             z-index: 1;
         }
 
-        /* 粒子 */
+        /* --- 左側：微觀粒子樣式 --- */
         .particle {
-            width: 55px;
-            height: 55px;
+            width: 50px;
+            height: 50px;
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -113,26 +144,66 @@
             z-index: 10;
             text-align: center;
             line-height: 1;
+            border-radius: 50%; /* 粒子圓形 */
         }
         .particle span.formula { font-size: 14px; font-weight: 800; }
-        .particle span.face { font-size: 22px; }
+        .particle span.face { font-size: 20px; }
 
-        /* 金屬固體 */
-        .metal-solid {
+        /* 微觀金屬固體 (初始方形) */
+        .micro-metal-solid {
             background: #ecf0f1;
             border: 2px solid #7f8c8d;
-            border-radius: 5px;
-            top: -65px;
+            border-radius: 4px;
+            top: -60px;
             left: 50%;
             transform: translateX(-50%);
+            width: 50px;
+            height: 50px;
         }
 
-        .cation { background: #ffccbc; border: 2px solid #e64a19; border-radius: 50%; bottom: 40%; left: 25%; }
-        .anion { background: #c5cae9; border: 2px solid #303f9f; border-radius: 50%; bottom: 40%; right: 25%; }
+        .cation { background: #ffccbc; border: 2px solid #e64a19; bottom: 40%; left: 20%; }
+        .anion { background: #c5cae9; border: 2px solid #303f9f; bottom: 40%; right: 20%; }
 
+        /* --- 右側：宏觀金屬條樣式 --- */
+        .macro-metal-strip {
+            position: absolute;
+            top: -150px; /* 初始在上面 */
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 140px;
+            background-color: #bdc3c7; /* 預設銀灰 */
+            border: 1px solid #7f8c8d;
+            border-radius: 0 0 4px 4px;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+            transition: top 1s ease, width 3s ease, height 3s ease, opacity 3s ease; /* 增加 opacity transition */
+            z-index: 5;
+            overflow: hidden; /* 為了遮罩沈積層 */
+        }
+
+        /* 宏觀沈積層 (Coating) */
+        .macro-deposit-layer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 0%; /* 初始無沈積 */
+            background-color: transparent;
+            transition: height 3s ease, background-color 0.5s;
+            opacity: 0.9;
+        }
+
+        /* 宏觀 K/Na 小球樣式 */
+        .macro-metal-ball {
+            border-radius: 50% !important;
+            height: 40px !important;
+            width: 40px !important;
+        }
+
+        /* --- 觀察結果文字 --- */
         .result-panel {
             width: 90%;
-            max-width: 600px;
+            max-width: 800px;
             margin-top: 20px;
             background: white;
             padding: 15px;
@@ -142,7 +213,9 @@
         }
         .dse-obs-content { font-size: 15px; color: #333; line-height: 1.5; }
 
-        /* 動畫 Classes */
+        /* --- 動畫與特效 --- */
+        
+        /* 微觀動畫 */
         .anim-dropped-in { top: 40% !important; } 
         .anim-dropped-surface { top: 35% !important; } 
         .anim-sink-bottom { top: 82% !important; transform: translateX(-50%) !important; }
@@ -152,7 +225,6 @@
             transform: translateX(-80%) !important;
             opacity: 0.8;
         }
-
         .anim-precipitate {
             top: 82% !important;
             transform: translateX(50%) rotate(90deg) !important;
@@ -160,30 +232,34 @@
             border-radius: 5px !important;
             left: auto !important; right: 40% !important;
         }
-
         .anim-love-move { left: 40% !important; top: 50% !important; }
-
-        /* PbSO4 覆蓋層特效 */
         .anim-coated {
-            border: 4px solid #fff !important; /* 白色固體層 */
+            border: 4px solid #fff !important;
             background-color: #bdc3c7 !important;
-            top: 82% !important; /* 沉底 */
+            top: 82% !important;
             transform: translateX(-50%) !important;
         }
 
-        @keyframes darting {
-            0% { transform: translateX(-50%) translate(0, 0); }
-            25% { transform: translateX(-50%) translate(40px, -10px); }
-            50% { transform: translateX(-50%) translate(-30px, 10px); }
-            75% { transform: translateX(-50%) translate(20px, -5px); }
-            100% { transform: translateX(-50%) translate(0, 0); }
+        /* 宏觀動畫 */
+        .macro-dropped {
+            top: 10% !important; /* 插入水中 */
         }
-        .anim-dart-around {
-            animation: darting 1.5s infinite linear;
-            border-radius: 50% !important;
-            width: 45px !important; height: 45px !important;
+        .macro-sink-bottom {
+            top: 60% !important; /* 沉到底部 (針對塊狀) */
+        }
+        .macro-float {
+            top: 30% !important; /* 浮在水面 */
+        }
+        
+        /* 混濁特效 */
+        .cloudy {
+            filter: blur(1px) brightness(1.1);
+            opacity: 0.9;
+            background-image: radial-gradient(#fff 20%, transparent 20%);
+            background-size: 4px 4px;
         }
 
+        /* 火焰與氣泡 */
         .flame {
             position: absolute; top: -35px; left: 5px; width: 30px; height: 45px;
             border-radius: 50% 50% 20% 20%;
@@ -202,12 +278,27 @@
             100% { opacity: 0; transform: translateY(-100px); }
         }
         .bubble {
-            position: absolute; background: rgba(255,255,255,0.6);
-            border: 1px solid #fff; border-radius: 50%;
-            width: 10px; height: 10px;
+            position: absolute; background: rgba(255,255,255,0.7);
+            border: 1px solid #7f8c8d; /* 加深邊框顏色以便觀察 */
+            border-radius: 50%;
+            width: 8px; height: 8px;
             animation: bubbles-up 1.5s infinite;
+            z-index: 20; /* 修正：提高層級，確保顯示在液體上方 */
+        }
+        
+        /* K/Na 亂竄 */
+        @keyframes darting {
+            0% { transform: translateX(-50%) translate(0, 0); }
+            25% { transform: translateX(-50%) translate(30px, -5px); }
+            50% { transform: translateX(-50%) translate(-20px, 5px); }
+            75% { transform: translateX(-50%) translate(15px, -2px); }
+            100% { transform: translateX(-50%) translate(0, 0); }
+        }
+        .anim-dart-around {
+            animation: darting 1.5s infinite linear;
         }
 
+        /* 顏色 Helpers */
         .bg-blue { background-color: rgba(33, 150, 243, 0.4) !important; }
         .bg-green { background-color: rgba(139, 195, 74, 0.4) !important; }
         .bg-clear { background-color: rgba(224, 247, 250, 0.4) !important; }
@@ -217,6 +308,7 @@
 <body>
 
     <h1>⚗️ DSE 化學：金屬置換反應</h1>
+    <div class="subtitle">微觀機制 vs 宏觀觀察</div>
 
     <div class="controls">
         <div>
@@ -260,27 +352,48 @@
         <button id="resetBtn">重置</button>
     </div>
 
-    <div class="stage">
-        <div class="beaker">
-            <div class="liquid" id="liquid"></div>
-            
-            <div id="solidMetal" class="particle metal-solid">
-                <span class="face">😐</span>
-                <span class="formula">K</span> 
-                <div class="flame" id="metalFlame"></div>
-            </div>
+    <div class="main-stage-container">
+        <!-- 左側：微觀機制 -->
+        <div class="stage-box">
+            <div class="stage-title">🔬 微觀機制 (Microscopic)</div>
+            <div class="scene">
+                <div class="beaker">
+                    <div class="liquid" id="microLiquid"></div>
+                    
+                    <div id="microMetal" class="particle micro-metal-solid">
+                        <span class="face">😐</span>
+                        <span class="formula">K</span> 
+                        <div class="flame" id="microFlame"></div>
+                    </div>
 
-            <div id="ionCation" class="particle cation">
-                <span class="face">🙂</span>
-                <span class="formula">Mg²⁺</span>
-            </div>
+                    <div id="microCation" class="particle cation">
+                        <span class="face">🙂</span>
+                        <span class="formula">Mg²⁺</span>
+                    </div>
 
-            <div id="ionAnion" class="particle anion">
-                <span class="face">😐</span>
-                <span class="formula">NO₃⁻</span>
+                    <div id="microAnion" class="particle anion">
+                        <span class="face">😐</span>
+                        <span class="formula">NO₃⁻</span>
+                    </div>
+                </div>
             </div>
-            
-            <div id="bubbleContainer"></div>
+        </div>
+
+        <!-- 右側：宏觀觀察 -->
+        <div class="stage-box">
+            <div class="stage-title">👀 宏觀觀察 (Macroscopic)</div>
+            <div class="scene">
+                <div class="beaker">
+                    <div class="liquid" id="macroLiquid"></div>
+                    <!-- 宏觀的金屬條 -->
+                    <div id="macroMetal" class="macro-metal-strip">
+                        <div class="macro-deposit-layer" id="macroDeposit"></div>
+                        <div class="flame" id="macroFlame"></div>
+                    </div>
+                    <!-- 氣泡容器 -->
+                    <div id="bubbleContainer"></div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -292,26 +405,35 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const elements = {
+            // DOM Elements
+            const els = {
                 metalInput: document.getElementById('metalInput'),
-                solutionCation: document.getElementById('solutionCation'),
-                solutionAnion: document.getElementById('solutionAnion'),
+                solCation: document.getElementById('solutionCation'),
+                solAnion: document.getElementById('solutionAnion'),
                 addBtn: document.getElementById('addBtn'),
                 resetBtn: document.getElementById('resetBtn'),
-                solidMetal: document.getElementById('solidMetal'),
-                ionCation: document.getElementById('ionCation'),
-                ionAnion: document.getElementById('ionAnion'),
-                liquid: document.getElementById('liquid'),
                 resultText: document.getElementById('dseResultText'),
-                bubbleContainer: document.getElementById('bubbleContainer'),
-                flame: document.getElementById('metalFlame')
+                
+                // Micro Elements
+                microMetal: document.getElementById('microMetal'),
+                microCation: document.getElementById('microCation'),
+                microAnion: document.getElementById('microAnion'),
+                microLiquid: document.getElementById('microLiquid'),
+                microFlame: document.getElementById('microFlame'),
+                
+                // Macro Elements
+                macroMetal: document.getElementById('macroMetal'),
+                macroLiquid: document.getElementById('macroLiquid'),
+                macroDeposit: document.getElementById('macroDeposit'),
+                macroFlame: document.getElementById('macroFlame'),
+                bubbleContainer: document.getElementById('bubbleContainer')
             };
 
             function getSelectionData() {
                 try {
-                    const mOpt = elements.metalInput.options[elements.metalInput.selectedIndex];
-                    const cOpt = elements.solutionCation.options[elements.solutionCation.selectedIndex];
-                    const aOpt = elements.solutionAnion.options[elements.solutionAnion.selectedIndex];
+                    const mOpt = els.metalInput.options[els.metalInput.selectedIndex];
+                    const cOpt = els.solCation.options[els.solCation.selectedIndex];
+                    const aOpt = els.solAnion.options[els.solAnion.selectedIndex];
 
                     return {
                         metal: {
@@ -332,7 +454,7 @@
                         }
                     };
                 } catch (e) {
-                    console.error("資料讀取錯誤:", e);
+                    console.error("Error reading selection:", e);
                     return null;
                 }
             }
@@ -341,91 +463,113 @@
                 const data = getSelectionData();
                 if (!data) return;
 
-                const allParticles = [elements.solidMetal, elements.ionCation, elements.ionAnion];
-                allParticles.forEach(el => {
+                // 1. Reset Micro Particles
+                [els.microMetal, els.microCation, els.microAnion].forEach(el => {
                     el.className = el.className.split(' ').filter(c => !c.startsWith('anim-')).join(' ');
-                    el.style.top = '';
-                    el.style.left = '';
-                    el.style.transform = '';
-                    el.style.opacity = '';
-                    el.style.borderRadius = '';
-                    el.style.backgroundColor = ''; 
-                    el.style.border = ''; // reset border
+                    el.style = ''; // clear inline styles
                 });
 
-                elements.solidMetal.querySelector('.face').textContent = "😐";
-                elements.ionCation.querySelector('.face').textContent = "🙂";
-                elements.ionAnion.querySelector('.face').textContent = "😐";
-                elements.flame.className = 'flame';
-                elements.bubbleContainer.innerHTML = '';
-                
-                elements.solidMetal.querySelector('.formula').textContent = data.metal.symbol;
-                
-                if (data.metal.symbol === 'Cu') elements.solidMetal.style.backgroundColor = '#d35400';
-                else if (data.metal.symbol === 'Au') elements.solidMetal.style.backgroundColor = '#f1c40f';
-                else elements.solidMetal.style.backgroundColor = '#ecf0f1';
+                els.microMetal.querySelector('.face').textContent = "😐";
+                els.microCation.querySelector('.face').textContent = "🙂";
+                els.microAnion.querySelector('.face').textContent = "😐";
+                els.microFlame.className = 'flame';
+                els.microMetal.querySelector('.formula').textContent = data.metal.symbol;
 
-                elements.ionCation.querySelector('.formula').textContent = data.cation.ion;
-                elements.ionAnion.querySelector('.formula').textContent = data.anion.formula;
-                
-                elements.liquid.className = 'liquid ' + data.cation.colorClass;
-                elements.resultText.textContent = "準備就緒，請按「加入」。";
+                // Micro Metal Color
+                if (data.metal.symbol === 'Cu') els.microMetal.style.backgroundColor = '#d35400';
+                else if (data.metal.symbol === 'Au') els.microMetal.style.backgroundColor = '#f1c40f';
+                else els.microMetal.style.backgroundColor = '#ecf0f1';
+
+                els.microCation.querySelector('.formula').textContent = data.cation.ion;
+                els.microAnion.querySelector('.formula').textContent = data.anion.formula;
+                els.microLiquid.className = 'liquid ' + data.cation.colorClass;
+
+                // 2. Reset Macro View
+                els.macroMetal.className = 'macro-metal-strip'; // reset shape
+                els.macroMetal.style = ''; // clear animations
+                els.macroDeposit.style = ''; // clear deposit
+                els.macroFlame.className = 'flame';
+                els.bubbleContainer.innerHTML = '';
+                els.macroLiquid.className = 'liquid ' + data.cation.colorClass;
+
+                // Macro Metal Initial Color & Shape
+                if (data.metal.symbol === 'Cu') {
+                    els.macroMetal.style.backgroundColor = '#d35400';
+                    els.macroMetal.style.borderColor = '#a04000';
+                } else {
+                    els.macroMetal.style.backgroundColor = '#bdc3c7';
+                    els.macroMetal.style.borderColor = '#7f8c8d';
+                }
+
+                // K/Na/Ca 宏觀通常是小塊狀，其他是長條狀
+                if (['K', 'Na', 'Ca'].includes(data.metal.symbol)) {
+                    els.macroMetal.style.height = '40px'; 
+                    els.macroMetal.style.borderRadius = '4px';
+                } else {
+                    els.macroMetal.style.height = '140px';
+                }
+
+                els.resultText.textContent = "準備就緒，請按「加入」。";
             }
 
             function startReaction() {
                 const data = getSelectionData();
                 if (!data) return;
 
-                const allParticles = [elements.solidMetal, elements.ionCation, elements.ionAnion];
-                allParticles.forEach(el => {
-                    el.className = el.className.split(' ').filter(c => !c.startsWith('anim-')).join(' ');
-                    el.style.opacity = ''; 
-                    el.style.transform = '';
-                });
-                elements.flame.className = 'flame';
-                elements.bubbleContainer.innerHTML = '';
-                elements.resultText.textContent = "反應進行中...";
+                // Reset animations for fresh start
+                resetStage();
+                // Override text
+                els.resultText.textContent = "反應進行中...";
 
                 const cation = data.cation.symbol;
                 const anion = data.anion.formula;
-                
-                // 1. Solution Solubility Check (Start)
+
+                // Solubility Check
                 if (anion.includes('SO')) {
                     if (cation === 'Pb') {
-                        elements.resultText.innerHTML = "⚠️ <b>錯誤</b>：硫酸鉛(II) (PbSO₄) 不溶於水，無法配製成溶液。";
+                        els.resultText.innerHTML = "⚠️ <b>錯誤</b>：PbSO₄ 不溶於水。";
                         return;
                     }
                     if (cation === 'Ca') {
-                        elements.resultText.innerHTML = "⚠️ <b>錯誤</b>：硫酸鈣 (CaSO₄) 微溶於水，難以配製成合適的溶液進行反應。";
+                        els.resultText.innerHTML = "⚠️ <b>錯誤</b>：CaSO₄ 微溶，不適合實驗。";
                         return;
                     }
                 }
 
-                // 2. Initial Drop
+                // --- Animation Sequences ---
+
+                // Delay for visual effect
                 setTimeout(() => {
-                    if (data.metal.symbol === 'K' || data.metal.symbol === 'Na') {
-                        elements.solidMetal.classList.add('anim-dropped-surface');
+                    // 1. Initial Drop / Insertion
+                    if (['K', 'Na'].includes(data.metal.symbol)) {
+                        // Micro
+                        els.microMetal.classList.add('anim-dropped-surface');
+                        // Macro
+                        els.macroMetal.classList.add('macro-float');
+                        els.macroMetal.classList.add('macro-metal-ball'); // melt into ball
+                    } else if (data.metal.symbol === 'Ca') {
+                         // Micro
+                         els.microMetal.classList.add('anim-dropped-in');
+                         // Macro
+                         els.macroMetal.classList.add('macro-sink-bottom'); // sink
                     } else {
-                        elements.solidMetal.classList.add('anim-dropped-in');
+                        // Micro
+                        els.microMetal.classList.add('anim-dropped-in');
+                        // Macro
+                        els.macroMetal.classList.add('macro-dropped'); // strip dips in
                     }
                 }, 50);
 
-                // 3. Reaction Logic
+                // 2. Reaction Logic (1s delay)
                 setTimeout(() => {
-                    // Group 1
-                    if (data.metal.symbol === 'K' || data.metal.symbol === 'Na') {
+                    if (['K', 'Na'].includes(data.metal.symbol)) {
                         animateGroup1(data);
-                    } 
-                    // Calcium
-                    else if (data.metal.symbol === 'Ca') {
+                    } else if (data.metal.symbol === 'Ca') {
                         animateCalcium(data);
-                    }
-                    // Lead + Sulfate (Passivation Logic) - New!
-                    else if (data.metal.symbol === 'Pb' && anion.includes('SO') && data.metal.reactivity > data.cation.reactivity) {
+                    } else if (data.metal.symbol === 'Pb' && anion.includes('SO') && data.metal.reactivity > data.cation.reactivity) {
                         animatePbPassivation(data);
-                    }
-                    // General Displacement
-                    else {
+                    } else {
+                        // General Displacement
                         if (data.metal.symbol === data.cation.symbol) {
                             animateNoReaction(data, "相同金屬，沒有反應。");
                         } else if (data.metal.reactivity > data.cation.reactivity) {
@@ -437,120 +581,180 @@
                 }, 1000);
             }
 
-            // Pb Passivation Animation
-            function animatePbPassivation(data) {
-                elements.solidMetal.classList.remove('anim-dropped-in');
-                // 加上特製的被覆蓋效果
-                elements.solidMetal.classList.add('anim-coated');
-                elements.solidMetal.querySelector('.face').textContent = "😶"; // 被封住了
-                elements.ionCation.querySelector('.face').textContent = "❓"; // 離子困惑
-
-                elements.resultText.innerHTML = `<b>反應迅速停止 (Reaction stops)：</b><br>
-                1. 鉛表面形成一層不溶於水的<b>硫酸鉛(II) (PbSO₄)</b>。<br>
-                2. 此固體層阻止了鉛與溶液的進一步接觸。<br>
-                3. 因此，幾乎觀察不到明顯的置換反應。`;
-            }
+            // --- Animation Functions ---
 
             function animateGroup1(data) {
-                elements.solidMetal.classList.add('anim-dart-around');
-                elements.solidMetal.querySelector('.face').textContent = "🔥";
-                createBubbles(true);
-                
-                elements.flame.classList.add('active');
-                if (data.metal.symbol === 'K') elements.flame.classList.add('lilac');
+                // Micro
+                els.microMetal.classList.add('anim-dart-around');
+                els.microMetal.querySelector('.face').textContent = "🔥";
+                els.microFlame.classList.add('active');
+                if (data.metal.symbol === 'K') els.microFlame.classList.add('lilac');
+                els.microCation.style.opacity = "0.3"; // scared ion
 
-                elements.ionCation.querySelector('.face').textContent = "😱";
-                elements.ionCation.style.opacity = "0.3";
+                // Macro
+                els.macroMetal.classList.add('anim-dart-around');
+                els.macroFlame.classList.add('active');
+                if (data.metal.symbol === 'K') els.macroFlame.classList.add('lilac');
+                createBubbles(30);
 
+                // Dissolve (Shrink and Disappear completely)
                 setTimeout(() => {
-                    elements.solidMetal.style.opacity = '0';
-                    elements.flame.classList.remove('active');
-                    elements.resultText.innerHTML = `<b>${data.metal.symbol} 與水劇烈反應：</b><br>1. 浮在水面、熔成小球。<br>2. 快速移動、發出嘶嘶聲。<br>3. ${data.metal.symbol === 'K' ? '淡紫色火焰' : '金黃色火焰'}。<br>4. 釋出無色氣體 (H₂)。`;
+                    els.microMetal.style.opacity = '0';
+                    
+                    // 修正：完全消失 (透明度0 + 無邊框)
+                    els.macroMetal.style.width = '0px';
+                    els.macroMetal.style.height = '0px';
+                    els.macroMetal.style.opacity = '0'; 
+                    els.macroMetal.style.border = 'none';
+
+                    els.microFlame.classList.remove('active');
+                    els.macroFlame.classList.remove('active');
+
+                    // 停止氣泡 (清除容器)
+                    els.bubbleContainer.innerHTML = ''; 
+                    
+                    els.resultText.innerHTML = `<b>${data.metal.symbol} 與水劇烈反應：</b><br>1. 浮在水面、熔成小球。<br>2. 快速移動、${data.metal.symbol === 'K' ? '淡紫色火焰' : '金黃色火焰'}。<br>3. 金屬迅速溶解 (Dissolves quickly)。`;
                 }, 3000);
             }
 
             function animateCalcium(data) {
-                elements.solidMetal.classList.remove('anim-dropped-in');
-                elements.solidMetal.classList.add('anim-sink-bottom');
-                elements.solidMetal.querySelector('.face').textContent = "😡";
-                createBubbles(false);
-                elements.resultText.innerHTML = "<b>鈣與水反應：</b><br>1. 鈣丸下沉 (Calcium sinks)。<br>2. 產生穩定的無色氣泡。<br>3. 溶液逐漸變<b>混濁</b> (因生成微溶的 Ca(OH)₂)。";
+                // Micro
+                els.microMetal.classList.remove('anim-dropped-in');
+                els.microMetal.classList.add('anim-sink-bottom');
+                els.microMetal.querySelector('.face').textContent = "😡";
+
+                // Macro
+                createBubbles(20);
+                els.macroLiquid.classList.add('cloudy'); // turbid
+                
+                // 完全溶解：宏觀部分
+                els.macroMetal.style.transition = 'width 3s ease, height 3s ease, opacity 3s ease';
+                els.macroMetal.style.width = '0px';
+                els.macroMetal.style.height = '0px';
+                els.macroMetal.style.opacity = '0';
+                els.macroMetal.style.border = 'none';
+
+                // 完全溶解：微觀部分 (3秒後消失)
+                setTimeout(() => {
+                    els.microMetal.style.transition = 'opacity 1s';
+                    els.microMetal.style.opacity = '0';
+                }, 3000);
+
+                els.resultText.innerHTML = "<b>鈣與水反應：</b><br>1. 鈣丸下沉。<br>2. 產生無色氣泡。<br>3. 金屬完全溶解。<br>4. 溶液變<b>混濁</b> (Cloudy) - 因生成微溶的氫氧化鈣 Ca(OH)₂。";
+
+                // 5秒後停止氣泡，代表反應減緩/結束
+                setTimeout(() => {
+                    els.bubbleContainer.innerHTML = '';
+                }, 5000);
+            }
+
+            function animatePbPassivation(data) {
+                // Micro
+                els.microMetal.classList.add('anim-coated');
+                els.microMetal.querySelector('.face').textContent = "😶";
+
+                // Macro
+                // Deposit layer turns white/grey
+                els.macroDeposit.style.height = '100%';
+                els.macroDeposit.style.backgroundColor = '#ecf0f1'; // white sulfate
+                
+                els.resultText.innerHTML = `<b>反應迅速停止：</b><br>1. 鉛表面形成不溶性 PbSO₄。<br>2. 阻止進一步反應。<br>3. 觀察不到明顯金屬溶解或溶液變色。`;
             }
 
             function animateNoReaction(data, msg) {
-                elements.solidMetal.classList.remove('anim-dropped-in');
-                elements.solidMetal.classList.add('anim-sink-bottom'); 
-                elements.solidMetal.querySelector('.face').textContent = "😐";
-                elements.ionCation.querySelector('.face').textContent = "🙄";
-                elements.resultText.innerHTML = msg;
+                // Micro
+                els.microMetal.classList.remove('anim-dropped-in');
+                els.microMetal.classList.add('anim-sink-bottom'); // sinks
+                els.microMetal.querySelector('.face').textContent = "😐";
+                
+                // Macro
+                // Strip just hangs there, no change
+                els.resultText.innerHTML = msg;
             }
 
             function animateDisplacement(data) {
-                elements.solidMetal.classList.add('anim-dissolve');
-                elements.solidMetal.querySelector('.face').textContent = "😎";
+                // --- Micro ---
+                els.microMetal.classList.add('anim-dissolve');
+                els.microMetal.querySelector('.face').textContent = "😎";
                 
                 let ionCharge = '²⁺';
-                if (data.metal.symbol === 'Ag') ionCharge = '⁺';
+                if (['Ag','K','Na'].includes(data.metal.symbol)) ionCharge = '⁺';
                 if (data.metal.symbol === 'Al') ionCharge = '³⁺';
-                if (data.metal.symbol === 'K' || data.metal.symbol === 'Na') ionCharge = '⁺';
-                elements.solidMetal.querySelector('.formula').textContent = data.metal.symbol + ionCharge;
+                els.microMetal.querySelector('.formula').textContent = data.metal.symbol + ionCharge;
 
-                elements.ionCation.classList.add('anim-precipitate');
-                elements.ionCation.querySelector('.face').textContent = "😵";
-                elements.ionCation.querySelector('.formula').textContent = data.cation.symbol + "(s)";
+                els.microCation.classList.add('anim-precipitate');
+                els.microCation.querySelector('.face').textContent = "😵";
+                els.microCation.querySelector('.formula').textContent = data.cation.symbol + "(s)";
                 
+                // Precipitate Color (Micro)
                 let pColor = '#555';
                 if(data.cation.symbol === 'Cu') pColor = '#d35400';
                 if(data.cation.symbol === 'Ag') pColor = '#bdc3c7';
-                elements.ionCation.style.backgroundColor = pColor;
+                els.microCation.style.backgroundColor = pColor;
 
-                elements.ionAnion.classList.add('anim-love-move');
-                elements.ionAnion.querySelector('.face').textContent = "😍";
+                els.microAnion.classList.add('anim-love-move');
+                els.microAnion.querySelector('.face').textContent = "😍";
 
-                let liqColor = 'bg-clear';
-                if(data.metal.symbol === 'Cu') liqColor = 'bg-blue';
-                if(data.metal.symbol === 'Fe') liqColor = 'bg-green';
-                elements.liquid.className = 'liquid ' + liqColor;
+                // Solution Color Change (Both)
+                let newColorClass = 'bg-clear';
+                if(data.metal.symbol === 'Cu') newColorClass = 'bg-blue';
+                if(data.metal.symbol === 'Fe') newColorClass = 'bg-green';
+                
+                els.microLiquid.className = 'liquid ' + newColorClass;
+                els.macroLiquid.className = 'liquid ' + newColorClass;
 
-                elements.resultText.innerHTML = generateObsText(data, true);
+                // --- Macro Visuals ---
+                // 1. Metal Dissolves (gets thinner)
+                els.macroMetal.style.width = '30px'; // thinner
+                
+                // 2. Deposit Formed (Coating)
+                // Color of the displaced metal
+                let depositColor = 'grey';
+                if (data.cation.symbol === 'Cu') depositColor = 'rgba(211, 84, 0, 0.9)'; // reddish-brown
+                if (data.cation.symbol === 'Ag') depositColor = 'rgba(189, 195, 199, 0.9)'; // silver-grey
+                if (data.cation.symbol === 'Pb') depositColor = 'rgba(127, 140, 141, 0.9)'; // dark grey
+                if (data.cation.symbol === 'Fe') depositColor = 'rgba(50, 50, 50, 0.8)'; // black/grey
+
+                els.macroDeposit.style.backgroundColor = depositColor;
+                els.macroDeposit.style.height = '80%'; // Coats most of the submerged part
+
+                els.resultText.innerHTML = generateObsText(data, true);
             }
 
-            function createBubbles(isVigorous) {
-                const count = isVigorous ? 20 : 10;
+            function createBubbles(count) {
                 for(let i=0; i<count; i++) {
                     let b = document.createElement('div');
                     b.className = 'bubble';
                     b.style.left = (Math.random() * 80 + 10) + '%';
                     b.style.bottom = (Math.random() * 20) + '%';
                     b.style.animationDelay = Math.random() + 's';
-                    elements.bubbleContainer.appendChild(b);
+                    els.bubbleContainer.appendChild(b);
                 }
             }
 
             function generateObsText(data, success) {
-                if(!success) return `<b>觀察結果：</b><br>沒有可見變化。<br><span style="color:gray;">(${data.metal.symbol} 沉於杯底)</span>`;
+                if(!success) return `<b>觀察結果：</b><br>沒有可見變化。<br><span style="color:gray;">(${data.metal.symbol} 無反應)</span>`;
                 
-                let deposit = "灰色固體";
-                if(data.cation.symbol === 'Cu') deposit = "紅棕色固體";
-                if(data.cation.symbol === 'Ag') deposit = "銀灰色固體";
+                let deposit = "灰色固體 (Grey solid)";
+                if(data.cation.symbol === 'Cu') deposit = "紅棕色固體 (Reddish-brown solid)";
+                if(data.cation.symbol === 'Ag') deposit = "銀灰色固體 (Silvery grey solid)";
 
                 let c1 = data.cation.desc;
                 let c2 = "無色";
                 if(data.metal.symbol === 'Cu') c2 = "藍色";
                 if(data.metal.symbol === 'Fe') c2 = "淺綠色";
 
-                return `<b>觀察結果 (Observations)：</b><br>1. <b>${data.metal.symbol} 固體溶解 (Metal dissolves)。</b><br>2. ${deposit} 析出 (Deposit formed)。<br>3. 溶液由 ${c1} 變為 ${c2}。`;
+                return `<b>觀察結果 (Observations)：</b><br>1. <b>${data.metal.symbol} 固體溶解/變小 (Metal dissolves)。</b><br>2. 表面有 ${deposit} 析出 (Deposit on surface)。<br>3. 溶液由 ${c1} 變為 ${c2}。`;
             }
 
-            elements.metalInput.addEventListener('change', resetStage);
-            elements.solutionCation.addEventListener('change', resetStage);
-            elements.solutionAnion.addEventListener('change', resetStage);
-            elements.addBtn.addEventListener('click', startReaction);
-            elements.resetBtn.addEventListener('click', resetStage);
+            // Events
+            [els.metalInput, els.solCation, els.solAnion].forEach(el => el.addEventListener('change', resetStage));
+            els.addBtn.addEventListener('click', startReaction);
+            els.resetBtn.addEventListener('click', resetStage);
 
+            // Init
             resetStage();
         });
     </script>
 </body>
 </html>
-
